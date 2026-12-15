@@ -14,7 +14,7 @@ export function safeName(s){return String(s||'').trim().replace(/[\/\\\u0000-\u0
 export function formatOf(name){const ext=String(name).split('.').pop().toLowerCase();return ['docx','xlsx'].includes(ext)?ext:null}
 export function matchTemplate(file,templates){
   const n=normalize(file.name);
-  const m=templates.filter(t=>t.format===formatOf(file.name)&&(t.match||[]).some(x=>n.includes(normalize(x))));
+  const m=templates.filter(t=>t.format===formatOf(file.name)&&(t.match||[]).some(x=>n.includes(normalize(x)))&&!(t.excludeMatch||[]).some(x=>n.includes(normalize(x))));
   return m.length===1?m[0]:null;
 }
 export function summarize(fields){return fields.reduce((a,f)=>(a[f.status]=(a[f.status]||0)+1,a),{present:0,missing:0,optional:0,review:0})}

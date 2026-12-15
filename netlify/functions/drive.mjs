@@ -3,8 +3,18 @@ const MAX=4*1024*1024, BASE='https://www.googleapis.com/drive/v3', FOLDER='appli
 const json=(statusCode,data)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify(data)});
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 const hash=s=>createHash('sha256').update(s).digest();
-function config(){
-  const c=JSON.parse(process.env.GK_CONFIG_JSON||'null');
+async function config(){
+  const rootId=process.env.GK_SANDBOX_ROOT_ID;
+  if(!rootId)throw fail('Sandbox root is not configured',503);
+  let c;
+  if(process.env.GK_CONFIG_FILE_ID){
+    const m=await inside(process.env.GK_CONFIG_FILE_ID,{rootId});
+    if(m.mimeType===FOLDER||Number(m.size)>1024*1024||!m.name.endsWith('.json'))throw fail('Private mapping file is invalid',503);
+    const response=await google('/files/'+m.id+'?alt=media&supportsAllDrives=true');
+    const raw=await response.text();if(raw.length>1024*1024)throw fail('Private mapping file too large',503);
+    c=JSON.parse(raw);
+  }else c=JSON.parse(process.env.GK_CONFIG_JSON||'null');
+  if(c?.rootId!==rootId)throw fail('Mapping root does not match the authorized sandbox',503);
   if(!c?.rootId||!Array.isArray(c.projectParents)||!Array.isArray(c.templates))throw fail('Private sandbox configuration is missing',503);
   if(!c.templates.every(t=>typeof t.id==='string'&&t.id&&['docx','xlsx'].includes(t.format)&&Array.isArray(t.fields)))throw fail('Template configuration is invalid',503);
   return c;
@@ -29,7 +39,7 @@ function cleanName(n){n=String(n||'').trim();if(!n||n.length>180||/[\/\\\u0000-\
 function mime(name){return /\.docx$/i.test(name)?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':/\.xlsx$/i.test(name)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':null}
 async function writeFolder(id,c){
   const m=await inside(id,c);if(m.mimeType!==FOLDER)throw fail('Destination is not a folder');let x=m,depth=0;
-  while(x.id!==c.rootId&&depth<35){if(c.projectParents.some(p=>p.id===x.id)){if(depth===0&&!c.projectParents.find(p=>p.id===x.id).allowDirectFiles)throw fail('Select a project subfolder, not a template folder',403);return m}if(x.parents?.length!==1)break;x=await meta(x.parents[0]);depth++}throw fail('Destination is not an approved project location',403);
+  while(x.id!==c.rootId&&depth<35){const path=c.projectParents.find(p=>p.id===x.id);if(path){if(depth===0&&!path.allowDirectFiles)throw fail('Select a project subfolder, not a template folder',403);if(depth>1)throw fail('Select a direct project folder',403);if(depth===1&&(path.exclude||[]).some(n=>n.toLowerCase()===m.name.toLowerCase()))throw fail('Archive and hold folders are not writable',403);return m}if(x.parents?.length!==1)break;x=await meta(x.parents[0]);depth++}throw fail('Destination is not an approved project location',403);
 }
 async function upload(folder,name,bytes,source,requestId){
   const boundary='gk'+crypto.randomUUID().replaceAll('-','');const mt=mime(name);
@@ -42,7 +52,7 @@ export async function handler(event){
     const expected=process.env.GK_ACCESS_KEY;if(!expected||expected.length<24)throw fail('Live workspace disabled: configure a strong access key',503);
     const supplied=event.headers?.authorization||event.headers?.Authorization||'';
     if(!timingSafeEqual(hash(supplied),hash('Bearer '+expected)))throw fail('Access key required',401);
-    const c=config(), q=event.queryStringParameters||{}, op=q.op;
+    const c=await config(), q=event.queryStringParameters||{}, op=q.op;
     if(event.httpMethod==='GET'&&op==='config'){await inside(c.rootId,c);return json(200,c)}
     if(event.httpMethod==='GET'&&op==='list'){
       await inside(c.rootId,c);const todo=[c.rootId], seen=new Set(), items=[];while(todo.length){const id=todo.shift();if(seen.has(id))continue;seen.add(id);for(const x of await children(id)){if(x.mimeType==='application/vnd.google-apps.shortcut')continue;items.push(x);if(x.mimeType===FOLDER)todo.push(x.id);if(items.length>3000)throw fail('Sandbox exceeds V1 discovery limit',413)}}return json(200,{items});
@@ -65,7 +75,7 @@ export async function handler(event){
       const folder=await writeFolder(p.folderId,c),source=await inside(p.sourceId,c),name=cleanName(p.name);
       const master=c.templates.find(t=>t.id===source.id);
       if(p.mode==='generate'){if(!master||master.readOnly)throw fail('Source is not an approved writable master',403)}
-      else if(p.mode==='revision'){if(master||source.parents?.[0]!==folder.id)throw fail('Select a non-master file in this project',403)}
+      else if(p.mode==='revision'){if(master||(c.protectedIds||[]).includes(source.id)||source.id===process.env.GK_CONFIG_FILE_ID||source.parents?.[0]!==folder.id)throw fail('Select a non-master file in this project',403)}
       else throw fail('Invalid save mode');
       if(String(source.version)!==String(p.sourceVersion))throw fail('Source changed. Reopen and scan again before saving',409);
       if(!mime(name)||mime(name)!==source.mimeType)throw fail('File type must match source',415);

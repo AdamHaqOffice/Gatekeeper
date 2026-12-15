@@ -27,7 +27,8 @@ function resolveWord(d,f){
   const cell=wordCell(tables,t,r,p.col);
   if(!cell)throw Error('Mapped cell absent');
   if(all(cell,W,'tbl').length||all(cell,W,'drawing').length||all(cell,W,'pict').length||all(cell,W,'fldChar').length||all(cell,W,'object').length)throw Error('Contains embedded content; edit manually');
-  if(all(cell,W,'checkBox').length||all(cell,W,'checkbox').length)throw Error('Checkbox control requires manual review');
+  if(all(cell,'*','checkBox').length||all(cell,'*','checkbox').length)throw Error('Checkbox control requires manual review');
+  if(['ins','del','hyperlink','commentRangeStart'].some(k=>all(cell,W,k).length))throw Error('Tracked changes, links or comments require manual review');
   if(all(cell,W,'sdt').length>1)throw Error('Multiple content controls; edit manually');
   const control=all(cell,W,'sdt')[0];
   if(control && (all(control,W,'date').length||all(control,W,'lock').length))throw Error('Date or locked control requires manual review');
