@@ -1,5 +1,24 @@
-# GateKeeper
+# GateKeeper V1
 
-A deterministic document automation workspace. Build products, not paperwork.
+Build products, not paperwork.
 
-Development repository. Never commit credentials, private configuration, or internal source documents.
+A deterministic, zero-AI document automation workspace. The first release prioritizes finding projects, generating original-format Office documents, scanning mapped fields, and completing outstanding information.
+
+## Run
+- Node.js 22: npm install, npm run dev.
+- npm test and npm run build.
+- Netlify uses the supplied configuration; public builds start with fictional demo data.
+
+## Live sandbox
+See docs/SETUP.md. Configure credentials and the private mapping manifest server-side, then use Settings to connect with your workspace access key. Never commit company documents, real IDs, private configuration, credentials, or customer data.
+
+## Current implementation
+- Project discovery and creation under configured folders.
+- Template-specific DOCX/XLSX reading and generation, deterministic field validation, explicit reuse suggestions.
+- Missing-field editor, project scan, download and separate Drive revision files.
+- No AI dependencies, no paid processing service.
+- No master overwrites, no production connection, no automatic approval or email.
+- Existing files are revised by creating a separate copy; in-place updates, background scanning, workflow checklist approval and full multiuser access are not implemented.
+- Mappings are provisional until verified against company templates; unsupported structures fail closed. Native Google Docs/Sheets, PDF and ZIP contents are not editable.
+
+See docs/SETUP.md and docs/V1.md.

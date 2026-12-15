@@ -1,0 +1,15 @@
+# Configure GateKeeper safely
+
+The public site is demo-only until all private server variables are configured. Do not include private material in the repository or Vite environment variables.
+
+1. In Google Cloud, create a project and enable Google Drive API. Configure the OAuth consent screen for your authorized test account. Create a Desktop OAuth client. A full Drive scope is needed to discover existing files; the backend applies an additional sandbox ancestry boundary. Use a dedicated test Google account where possible.
+2. Run npm install and npm run connect locally. Follow the printed Google authorization URL. Store the refresh token securely. Desktop OAuth apps in testing may issue short-lived refresh tokens; consult the Google console. Do not share the refresh token.
+3. In Netlify site settings, add server-side GK_GOOGLE_CLIENT_ID, GK_GOOGLE_CLIENT_SECRET, GK_GOOGLE_REFRESH_TOKEN, GK_ACCESS_KEY (at least 24 random characters), and GK_CONFIG_JSON (private JSON mapping). Set them for Functions/runtime; redeploy. Do not prefix any of these with VITE_.
+4. Private mapping example (synthetic values only):
+   {"rootId":"YOUR_SANDBOX_ROOT","projectParents":[{"id":"YOUR_PATHWAY_FOLDER","name":"Full","exclude":["Completed","On Hold"]}],"templates":[{"id":"YOUR_MASTER_FILE","name":"Proposal","format":"docx","match":["proposal"],"fields":[{"key":"description","label":"Description","required":true,"locator":{"table":0,"row":1,"col":0,"anchor":{"col":0,"offset":-1,"text":"Description"}}}]}]}
+5. On deployed site, Settings -> enter access key -> Connect. Check that the selected root is the test sandbox. Inspect template layout to download a private layout report for configuration.
+6. Create a fictional project and generate a test document. Verify the master remains untouched. Scan and create a revision, inspect formatting in Office. Only after validation consider expanded deployment.
+
+This V1 uses a single shared test access key, not enterprise identity. Anyone who possesses the key can access the configured sandbox through GateKeeper. Rotate it on suspected compromise, restrict who receives it, never expose it in screenshots or logs, and do not configure the production root. Do not enable real company data access on an unapproved public deployment. All Drive API calls are performed by the server; the access key remains only in the current browser session memory.
+
+Limits: original DOCX/XLSX up to 4 MiB, 3000 discovered files, manual refresh/scan. Files with unsupported controls or ambiguous anchors require manual editing. Separate output files prevent destructive overwrites, but are not an automatic replacement of the original. No background tasks or paid runtime AI.

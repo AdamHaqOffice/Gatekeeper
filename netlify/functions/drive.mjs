@@ -1,0 +1,80 @@
+import {timingSafeEqual,createHash} from 'node:crypto';
+const MAX=4*1024*1024, BASE='https://www.googleapis.com/drive/v3', FOLDER='application/vnd.google-apps.folder', fields='id,name,mimeType,parents,modifiedTime,version,size,webViewLink,trashed,appProperties';
+const json=(statusCode,data)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify(data)});
+const fail=(message,status=400)=>Object.assign(new Error(message),{status});
+const hash=s=>createHash('sha256').update(s).digest();
+function config(){
+  const c=JSON.parse(process.env.GK_CONFIG_JSON||'null');
+  if(!c?.rootId||!Array.isArray(c.projectParents)||!Array.isArray(c.templates))throw fail('Private sandbox configuration is missing',503);
+  if(!c.templates.every(t=>typeof t.id==='string'&&t.id&&['docx','xlsx'].includes(t.format)&&Array.isArray(t.fields)))throw fail('Template configuration is invalid',503);
+  return c;
+}
+let cached;
+async function token(){
+  if(cached?.expires>Date.now()+60000)return cached.value;
+  const {GK_GOOGLE_CLIENT_ID:client_id,GK_GOOGLE_CLIENT_SECRET:client_secret,GK_GOOGLE_REFRESH_TOKEN:refresh_token}=process.env;
+  if(!client_id||!client_secret||!refresh_token)throw fail('Google OAuth is not configured',503);
+  const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',body:new URLSearchParams({client_id,client_secret,refresh_token,grant_type:'refresh_token'})});if(!r.ok)throw fail('Google authorization failed; check server credentials',502);
+  const a=await r.json();cached={value:a.access_token,expires:Date.now()+a.expires_in*1000};return cached.value;
+}
+async function google(path,opts={},absolute=false){
+  const r=await fetch(absolute?path:BASE+path,{...opts,headers:{Authorization:'Bearer '+await token(),...opts.headers}});
+  if(!r.ok)throw fail('Google Drive request failed ('+r.status+')',r.status===404?404:502);return r;
+}
+async function meta(id){if(!/^[A-Za-z0-9_-]{4,200}$/.test(String(id)))throw fail('Invalid Drive ID');return (await google('/files/'+id+'?fields='+encodeURIComponent(fields)+'&supportsAllDrives=true')).json()}
+async function inside(id,c){let x=await meta(id),original=x;const seen=new Set();while(x.id!==c.rootId){if(x.trashed||x.mimeType==='application/vnd.google-apps.shortcut'||seen.has(x.id)||x.parents?.length!==1||seen.size>35)throw fail('File is outside the authorized sandbox',403);seen.add(x.id);x=await meta(x.parents[0])}if(x.trashed||x.mimeType!==FOLDER)throw fail('Invalid sandbox root',403);return original}
+const qstr=s=>String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+async function children(id){let out=[],pageToken;do{const params=new URLSearchParams({q:"'"+qstr(id)+"' in parents and trashed = false",fields:'nextPageToken,files('+fields+')',pageSize:'1000',supportsAllDrives:'true',includeItemsFromAllDrives:'true'});if(pageToken)params.set('pageToken',pageToken);const d=await(await google('/files?'+params)).json();out.push(...(d.files||[]));pageToken=d.nextPageToken;if(out.length>3000)throw fail('Folder exceeds V1 discovery limit',413)}while(pageToken);return out}
+function cleanName(n){n=String(n||'').trim();if(!n||n.length>180||/[\/\\\u0000-\u001f]/.test(n))throw fail('Invalid filename');return n}
+function mime(name){return /\.docx$/i.test(name)?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':/\.xlsx$/i.test(name)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':null}
+async function writeFolder(id,c){
+  const m=await inside(id,c);if(m.mimeType!==FOLDER)throw fail('Destination is not a folder');let x=m,depth=0;
+  while(x.id!==c.rootId&&depth<35){if(c.projectParents.some(p=>p.id===x.id)){if(depth===0&&!c.projectParents.find(p=>p.id===x.id).allowDirectFiles)throw fail('Select a project subfolder, not a template folder',403);return m}if(x.parents?.length!==1)break;x=await meta(x.parents[0]);depth++}throw fail('Destination is not an approved project location',403);
+}
+async function upload(folder,name,bytes,source,requestId){
+  const boundary='gk'+crypto.randomUUID().replaceAll('-','');const mt=mime(name);
+  const md={name,parents:[folder],mimeType:mt,appProperties:{gatekeeper:'v1',sourceId:source,requestId}};
+  const body=Buffer.concat([Buffer.from('--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(md)+'\r\n--'+boundary+'\r\nContent-Type: '+mt+'\r\n\r\n'),bytes,Buffer.from('\r\n--'+boundary+'--\r\n')]);
+  return (await google('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields='+encodeURIComponent(fields),{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body},true)).json();
+}
+export async function handler(event){
+  try{
+    const expected=process.env.GK_ACCESS_KEY;if(!expected||expected.length<24)throw fail('Live workspace disabled: configure a strong access key',503);
+    const supplied=event.headers?.authorization||event.headers?.Authorization||'';
+    if(!timingSafeEqual(hash(supplied),hash('Bearer '+expected)))throw fail('Access key required',401);
+    const c=config(), q=event.queryStringParameters||{}, op=q.op;
+    if(event.httpMethod==='GET'&&op==='config'){await inside(c.rootId,c);return json(200,c)}
+    if(event.httpMethod==='GET'&&op==='list'){
+      await inside(c.rootId,c);const todo=[c.rootId], seen=new Set(), items=[];while(todo.length){const id=todo.shift();if(seen.has(id))continue;seen.add(id);for(const x of await children(id)){if(x.mimeType==='application/vnd.google-apps.shortcut')continue;items.push(x);if(x.mimeType===FOLDER)todo.push(x.id);if(items.length>3000)throw fail('Sandbox exceeds V1 discovery limit',413)}}return json(200,{items});
+    }
+    if(event.httpMethod==='GET'&&op==='download'){
+      const m=await inside(q.id,c);if(!mime(m.name)||m.mimeType!==mime(m.name))throw fail('Only original DOCX and XLSX files are supported',415);if(Number(m.size)>MAX)throw fail('File exceeds the 4 MiB V1 editing limit',413);
+      const data=Buffer.from(await(await google('/files/'+m.id+'?alt=media&supportsAllDrives=true')).arrayBuffer());if(data.length>MAX)throw fail('File too large',413);
+      return {statusCode:200,headers:{'Content-Type':m.mimeType,'Cache-Control':'no-store'},isBase64Encoded:true,body:data.toString('base64')};
+    }
+    if(event.httpMethod!=='POST')throw fail('Unsupported operation',405);
+    if(!event.body||event.body.length>5600000)throw fail('Request too large',413);
+    const p=JSON.parse(event.body);
+    if(op==='folder'){
+      if(!c.projectParents.some(x=>x.id===p.parentId&&x.create!==false))throw fail('Project parent not approved',403);
+      const parent=await inside(p.parentId,c);if(parent.mimeType!==FOLDER)throw fail('Invalid parent');const name=cleanName(p.name);
+      if((await children(parent.id)).some(x=>x.name.toLowerCase()===name.toLowerCase()))throw fail('A file or project with that name already exists',409);
+      return json(201,await(await google('/files?supportsAllDrives=true&fields='+encodeURIComponent(fields),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:FOLDER,parents:[parent.id]})})).json());
+    }
+    if(op==='save'){
+      const folder=await writeFolder(p.folderId,c),source=await inside(p.sourceId,c),name=cleanName(p.name);
+      const master=c.templates.find(t=>t.id===source.id);
+      if(p.mode==='generate'){if(!master||master.readOnly)throw fail('Source is not an approved writable master',403)}
+      else if(p.mode==='revision'){if(master||source.parents?.[0]!==folder.id)throw fail('Select a non-master file in this project',403)}
+      else throw fail('Invalid save mode');
+      if(String(source.version)!==String(p.sourceVersion))throw fail('Source changed. Reopen and scan again before saving',409);
+      if(!mime(name)||mime(name)!==source.mimeType)throw fail('File type must match source',415);
+      const bytes=Buffer.from(String(p.base64||''),'base64');if(bytes.length<22||bytes.length>MAX||bytes[0]!==80||bytes[1]!==75)throw fail('Invalid or oversized Office package',413);
+      if(!/^[A-Za-z0-9-]{10,80}$/.test(p.requestId||''))throw fail('Request ID missing');
+      const siblings=await children(folder.id), prior=siblings.find(x=>x.appProperties?.requestId===p.requestId&&x.appProperties?.sourceId===source.id);if(prior)return json(200,prior);
+      if(siblings.some(x=>x.name.toLowerCase()===name.toLowerCase()))throw fail('Filename already exists; choose a new revision name',409);
+      return json(201,await upload(folder.id,name,bytes,source.id,p.requestId));
+    }
+    throw fail('Unknown operation',404);
+  }catch(e){return json(e.status||500,{error:e.status?e.message:'Server error; check the Netlify function log'})}
+}
