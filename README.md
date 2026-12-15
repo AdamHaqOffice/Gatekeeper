@@ -15,7 +15,7 @@ See docs/SETUP.md. Configure credentials and the private mapping manifest server
 ## Current implementation
 - Project discovery and creation under configured folders.
 - Template-specific DOCX/XLSX reading and generation, deterministic field validation, explicit reuse suggestions.
-- Missing-field editor, project scan, download and separate Drive revision files.
+- Missing-field editor, project scan, template coverage (missing or unmatched files), download and separate Drive revision files.
 - No AI dependencies, no paid processing service.
 - No master overwrites, no production connection, no automatic approval or email.
 - Existing files are revised by creating a separate copy; in-place updates, background scanning, workflow checklist approval and full multiuser access are not implemented.
