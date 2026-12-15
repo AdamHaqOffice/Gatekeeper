@@ -1,5 +1,5 @@
 import {timingSafeEqual,createHash} from 'node:crypto';
-const MAX=4*1024*1024, BASE='https://www.googleapis.com/drive/v3', FOLDER='application/vnd.google-apps.folder', fields='id,name,mimeType,parents,modifiedTime,version,size,webViewLink,trashed,appProperties';
+const MAX=4*1024*1024, BASE='https://www.googleapis.com/drive/v3', FOLDER='application/vnd.google-apps.folder', fields='id,name,mimeType,parents,createdTime,modifiedTime,version,size,webViewLink,trashed,appProperties';
 const json=(statusCode,data)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify(data)});
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 const hash=s=>createHash('sha256').update(s).digest();
@@ -41,9 +41,9 @@ async function writeFolder(id,c){
   const m=await inside(id,c);if(m.mimeType!==FOLDER)throw fail('Destination is not a folder');let x=m,depth=0;
   while(x.id!==c.rootId&&depth<35){const path=c.projectParents.find(p=>p.id===x.id);if(path){if(depth===0&&!path.allowDirectFiles)throw fail('Select a project subfolder, not a template folder',403);if(depth>1)throw fail('Select a direct project folder',403);if(depth===1&&(path.exclude||[]).some(n=>n.toLowerCase()===m.name.toLowerCase()))throw fail('Archive and hold folders are not writable',403);return m}if(x.parents?.length!==1)break;x=await meta(x.parents[0]);depth++}throw fail('Destination is not an approved project location',403);
 }
-async function upload(folder,name,bytes,source,requestId){
+async function upload(folder,name,bytes,source,requestId,templateId,mode){
   const boundary='gk'+crypto.randomUUID().replaceAll('-','');const mt=mime(name);
-  const md={name,parents:[folder],mimeType:mt,appProperties:{gatekeeper:'v1',sourceId:source,requestId}};
+  const md={name,parents:[folder],mimeType:mt,appProperties:{gatekeeper:'v1',sourceId:source,requestId,templateId,mode}};
   const body=Buffer.concat([Buffer.from('--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(md)+'\r\n--'+boundary+'\r\nContent-Type: '+mt+'\r\n\r\n'),bytes,Buffer.from('\r\n--'+boundary+'--\r\n')]);
   return (await google('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields='+encodeURIComponent(fields),{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body},true)).json();
 }
@@ -55,11 +55,12 @@ export async function handler(event){
     const c=await config(), q=event.queryStringParameters||{}, op=q.op;
     if(event.httpMethod==='GET'&&op==='config'){await inside(c.rootId,c);return json(200,c)}
     if(event.httpMethod==='GET'&&op==='list'){
-      await inside(c.rootId,c);const todo=[c.rootId], seen=new Set(), items=[];while(todo.length){const id=todo.shift();if(seen.has(id))continue;seen.add(id);for(const x of await children(id)){if(x.mimeType==='application/vnd.google-apps.shortcut')continue;items.push(x);if(x.mimeType===FOLDER)todo.push(x.id);if(items.length>3000)throw fail('Sandbox exceeds V1 discovery limit',413)}}return json(200,{items});
+      await inside(c.rootId,c);const todo=[c.rootId], seen=new Set(), items=[];while(todo.length){const batch=todo.splice(0,5).filter(id=>!seen.has(id));batch.forEach(id=>seen.add(id));const result=await Promise.all(batch.map(id=>children(id)));for(const list of result)for(const x of list){if(x.mimeType==='application/vnd.google-apps.shortcut')continue;items.push(x);if(x.mimeType===FOLDER&&!seen.has(x.id))todo.push(x.id);if(items.length>3000)throw fail('Sandbox exceeds V1 discovery limit',413)}}return json(200,{items});
     }
     if(event.httpMethod==='GET'&&op==='download'){
-      const m=await inside(q.id,c);if(!mime(m.name)||m.mimeType!==mime(m.name))throw fail('Only original DOCX and XLSX files are supported',415);if(Number(m.size)>MAX)throw fail('File exceeds the 4 MiB V1 editing limit',413);
+      const m=await inside(q.id,c);if(q.version&&String(q.version)!==String(m.version))throw fail('Source changed. Refresh the project and reopen the document',409);if(!mime(m.name)||m.mimeType!==mime(m.name))throw fail('Only original DOCX and XLSX files are supported',415);if(Number(m.size)>MAX)throw fail('File exceeds the 4 MiB V1 editing limit',413);
       const data=Buffer.from(await(await google('/files/'+m.id+'?alt=media&supportsAllDrives=true')).arrayBuffer());if(data.length>MAX)throw fail('File too large',413);
+      const after=await inside(m.id,c);if(String(after.version)!==String(m.version))throw fail('Source changed during download. Refresh and reopen',409);
       return {statusCode:200,headers:{'Content-Type':m.mimeType,'Cache-Control':'no-store'},isBase64Encoded:true,body:data.toString('base64')};
     }
     if(event.httpMethod!=='POST')throw fail('Unsupported operation',405);
@@ -73,9 +74,12 @@ export async function handler(event){
     }
     if(op==='save'){
       const folder=await writeFolder(p.folderId,c),source=await inside(p.sourceId,c),name=cleanName(p.name);
-      const master=c.templates.find(t=>t.id===source.id);
-      if(p.mode==='generate'){if(!master||master.readOnly)throw fail('Source is not an approved writable master',403)}
-      else if(p.mode==='revision'){if(master||(c.protectedIds||[]).includes(source.id)||source.id===process.env.GK_CONFIG_FILE_ID||source.parents?.[0]!==folder.id)throw fail('Select a non-master file in this project',403)}
+      const master=c.templates.find(t=>t.id===source.id),mapping=c.templates.find(t=>t.id===p.templateId);
+      if(!mapping||mapping.readOnly||!mapping.fields.length||mime('file.'+mapping.format)!==source.mimeType)throw fail('Select an approved writable mapping for this file type',403);
+      const path=c.projectParents.find(x=>x.id===folder.id||folder.parents?.includes(x.id));
+      if(mapping.paths?.length&&!mapping.paths.includes(path?.name))throw fail('Template is not configured for this pathway',403);
+      if(p.mode==='generate'){if(!master||master.readOnly||master.id!==mapping.id)throw fail('Source is not the selected approved writable master',403)}
+      else if(p.mode==='revision'){if(master||(c.protectedIds||[]).includes(source.id)||source.id===process.env.GK_CONFIG_FILE_ID||source.parents?.[0]!==folder.id)throw fail('Select a non-master file in this project',403);if(source.appProperties?.templateId&&source.appProperties.templateId!==mapping.id)throw fail('Source has a different registered template mapping',409)}
       else throw fail('Invalid save mode');
       if(String(source.version)!==String(p.sourceVersion))throw fail('Source changed. Reopen and scan again before saving',409);
       if(!mime(name)||mime(name)!==source.mimeType)throw fail('File type must match source',415);
@@ -83,7 +87,7 @@ export async function handler(event){
       if(!/^[A-Za-z0-9-]{10,80}$/.test(p.requestId||''))throw fail('Request ID missing');
       const siblings=await children(folder.id), prior=siblings.find(x=>x.appProperties?.requestId===p.requestId&&x.appProperties?.sourceId===source.id);if(prior)return json(200,prior);
       if(siblings.some(x=>x.name.toLowerCase()===name.toLowerCase()))throw fail('Filename already exists; choose a new revision name',409);
-      return json(201,await upload(folder.id,name,bytes,source.id,p.requestId));
+      return json(201,await upload(folder.id,name,bytes,source.id,p.requestId,mapping.id,p.mode));
     }
     throw fail('Unknown operation',404);
   }catch(e){return json(e.status||500,{error:e.status?e.message:'Server error; check the Netlify function log'})}

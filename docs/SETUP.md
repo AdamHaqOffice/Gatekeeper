@@ -13,3 +13,6 @@ The public site is demo-only until all private server variables are configured. 
 This V1 uses a single shared test access key, not enterprise identity. Anyone who possesses the key can access the configured sandbox through GateKeeper. Rotate it on suspected compromise, restrict who receives it, never expose it in screenshots or logs, and do not configure the production root. Do not enable real company data access on an unapproved public deployment. All Drive API calls are performed by the server; the access key remains only in the current browser session memory.
 
 Limits: original DOCX/XLSX up to 4 MiB, 3000 discovered files, manual refresh/scan. Files with unsupported controls or ambiguous anchors require manual editing. Separate output files prevent destructive overwrites, but are not an automatic replacement of the original. No background tasks or paid runtime AI.
+
+## Preview before Netlify
+Run `npm install`, then `npm run dev` locally to try the fictional demo. Live Drive calls require the server function (Netlify or a properly configured local Netlify development environment). The demo includes multiple projects, Word and Excel templates, scanning, revision history and browser-only persistence. Reset it from Settings. Do not enter actual company data into the demo.

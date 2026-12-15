@@ -22,3 +22,11 @@ See docs/SETUP.md. Configure credentials and the private mapping manifest server
 - Mappings are provisional until verified against company templates; unsupported structures fail closed. Native Google Docs/Sheets, PDF and ZIP contents are not editable.
 
 See docs/SETUP.md and docs/V1.md.
+
+## V1 workspace update (0.1.1)
+- Dashboard, project and document filters, workspace-wide outstanding-information queue with CSV export.
+- A proper project creation dialog, template selector, field search, live validation counts, session drafts and a review-before-save dialog.
+- Revision history groups related copies; competing branches are flagged rather than counted as current documents.
+- Explicit suggestions from other scanned current documents, with conflicting values flagged.
+- Demo contains multiple fictional projects, real DOCX/XLSX generation and browser-local demo persistence. Live files, credentials and drafts are never written to demo storage.
+- Manual scans remain intentional; no automatic approvals, mandatory-template inference, or production access.
