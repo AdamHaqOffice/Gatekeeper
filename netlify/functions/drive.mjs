@@ -1,5 +1,6 @@
 import {timingSafeEqual,createHash} from 'node:crypto';
 import {validateReminder,foldReminderEvents} from '../../src/reminders.js';
+import {resolveDigestSource,scanDigestFields} from './digest-scan.mjs';
 const MAX=4*1024*1024, BASE='https://www.googleapis.com/drive/v3', FOLDER='application/vnd.google-apps.folder', fields='id,name,mimeType,parents,createdTime,modifiedTime,version,size,webViewLink,trashed,appProperties';
 const json=(statusCode,data)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify(data)});
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
@@ -94,12 +95,44 @@ async function saveReminder(c,p){
   return {...r,revision:p.eventId,conflict:false};
 }
 
+
+async function digestCheck(c,p){
+  // Separate read-only credential; never accept arbitrary Drive downloads or writes.
+  if(!p||!Array.isArray(p.keys)||p.keys.length<1||p.keys.length>200||p.keys.some(k=>typeof k!=='string'||!k||k.length>200)||typeof p.templateId!=='string'||typeof p.rootId!=='string')throw fail('Invalid digest scan request');
+  const keys=[...new Set(p.keys)],review=()=>({states:Object.fromEntries(keys.map(k=>[k,'review']))});
+  const project=await writeFolder(p.projectId,c);
+  const path=c.projectParents.find(x=>x.id===project.id||project.parents?.includes(x.id));
+  const scope={id:project.id,path:path?.name};
+  const initial=await children(project.id);
+  const source=resolveDigestSource(c,scope,initial,p.rootId,p.templateId);
+  if(!source)return review();
+  const m=await inside(source.file.id,c);
+  if(m.parents?.[0]!==project.id||!mime(m.name)||m.mimeType!==mime(m.name)||Number(m.size)>MAX||String(m.version)!==String(source.file.version))return review();
+  if(m.mimeType!==mime('file.'+source.template.format))return review();
+  const bytes=Buffer.from(await(await google('/files/'+m.id+'?alt=media&supportsAllDrives=true')).arrayBuffer());
+  if(bytes.length>MAX)return review();
+  let states;try{states=await scanDigestFields(bytes,source.template,keys)}catch{return review()}
+  // Recheck both the version and revision lineage after reading.
+  const after=await inside(m.id,c);
+  const current=resolveDigestSource(c,scope,await children(project.id),p.rootId,p.templateId);
+  if(after.parents?.[0]!==project.id||String(after.version)!==String(m.version)||current?.file.id!==m.id||String(current?.file.version)!==String(m.version))return review();
+  return {states};
+}
+
 export async function handler(event){
   try{
+    const q=event.queryStringParameters||{},op=q.op;
+    if(op==='digest-check'){
+      const expected=process.env.GK_DIGEST_KEY,supplied=event.headers?.authorization||event.headers?.Authorization||'';
+      if(!expected||expected.length<32||expected===process.env.GK_ACCESS_KEY)throw fail('Digest scan is disabled: configure a separate strong digest key',503);
+      if(!timingSafeEqual(hash(supplied),hash('Bearer '+expected)))throw fail('Digest key required',401);
+      if(event.httpMethod!=='POST'||!event.body||event.body.length>60000)throw fail('Invalid digest request',400);
+      return json(200,await digestCheck(await config(),JSON.parse(event.body)));
+    }
     const expected=process.env.GK_ACCESS_KEY;if(!expected||expected.length<24)throw fail('Live workspace disabled: configure a strong access key',503);
     const supplied=event.headers?.authorization||event.headers?.Authorization||'';
     if(!timingSafeEqual(hash(supplied),hash('Bearer '+expected)))throw fail('Access key required',401);
-    const c=await config(), q=event.queryStringParameters||{}, op=q.op;
+    const c=await config();
     if(event.httpMethod==='GET'&&op==='config'){await inside(c.rootId,c);return json(200,c)}
     if(event.httpMethod==='GET'&&op==='reminders'){const {events}=await reminderEvents(c);return json(200,{reminders:foldReminderEvents(events)})}
     if(event.httpMethod==='GET'&&op==='list'){

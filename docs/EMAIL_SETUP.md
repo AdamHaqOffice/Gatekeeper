@@ -1,15 +1,16 @@
 # Weekly Engineering email — no paid provider
 
-Use a private standalone Google Apps Script with MailApp, independent of Netlify. The proposed schedule is Monday morning (8–9 AM, Toronto time). It reads saved reminder events, not live document scans. Completed and snoozed reminders are excluded; linked reminders may already be resolved in a browser scan and are labeled for verification. To avoid stale linked items in email, manually confirm them done after scanning. New automatic findings are not emailed unless saved as reminders. No notes or document content are emailed. Each approved recipient gets one weekly check-in even if no tasks match. No authenticated employee identity is inferred from assignee labels.
+Use a private standalone Google Apps Script with MailApp, independent of Netlify. The proposed schedule is Monday morning (8–9 AM, Toronto time). It reads saved reminder events and verifies linked fields against the current saved DOCX/XLSX revision via the read-only GateKeeper digest endpoint. Completed document fields disappear automatically, and missing fields reappear if cleared. Only standalone manual tasks use manual completion. Snoozed reminders are excluded. New automatic findings are not emailed unless assigned as saved reminders. No notes or document values are emailed. No email is sent to a recipient with zero remaining items. If the scan service fails, delivery stops rather than sending stale reminders. No authenticated employee identity is inferred from assignee labels.
 
 ## Setup after live Drive testing
 
-1. Connect the sandbox and configure GK_REMINDERS_FOLDER_ID in Netlify. Verify saved reminders persist.
+1. Connect the sandbox and configure GK_REMINDERS_FOLDER_ID in Netlify. Verify saved reminders persist. Set GK_DIGEST_KEY in Netlify to a separate random secret of at least 32 characters, different from GK_ACCESS_KEY.
 2. Create a private standalone project at https://script.google.com/ using the account authorized to read the sandbox and send reminders. Paste email/WeeklyDigest.gs into Code.gs. Enable showing appsscript.json in project settings and copy email/appsscript.json there.
 3. Under Script Properties set:
    - GK_SANDBOX_ROOT_ID: authorized sandbox root.
    - GK_REMINDERS_FOLDER_ID: dedicated folder directly under that root.
    - GK_SITE_URL: deployed HTTPS site origin.
+   - GK_DIGEST_KEY: the same separate private digest key configured in Netlify. Never use the workspace access key.
    - GK_TIME_ZONE: America/Toronto (or agreed timezone).
    - GK_ENGINEERS_JSON: approved recipient/alias mapping. Fictional example: [{"email":"engineer@example.com","owners":["Engineer name"]},{"email":"lead@example.com","owners":["Team lead"],"includeUnassigned":true}]. Only a deliberately authorized lead with includeAll=true sees all items including conflicting edits.
    - GK_EMAIL_ENABLED: false

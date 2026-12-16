@@ -22,7 +22,7 @@ export function classifyReminder(r,reports,today=localDay()){
   const linked=linkedState(r,reports);
   let status='open';
   if(r.conflict)status='conflict';
-  else if(r.done)status='done';
+  else if(r.done&&!r.link)status='done';
   else if(linked.state==='resolved')status='resolved';
   else if(r.snooze&&r.snooze>today)status='snoozed';
   else if(r.due&&r.due<today)status='overdue';

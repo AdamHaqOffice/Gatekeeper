@@ -26,3 +26,6 @@
 ## 0.1.4 — Engineering weekly email
 - Private Google Apps Script digest, approved recipient aliases, preview-only mode, quota check, duplicate guard, weekly trigger and stop control.
 - Added setup guide and explicit confirmation of resolved linked reminders for email. No production deployment or email trigger installed.
+
+## 0.1.5 — Document-driven email resolution
+- Weekly digest checks current Word/Excel revisions using shared validation rules. No manual linked-reminder completion, no stale completion assumptions; reopened fields return automatically. Skip zero-item digests. Dedicated read-only key, fail closed on service failures.

@@ -22,3 +22,5 @@ Create a private empty folder named GateKeeper Reminders directly inside the aut
 
 ## Weekly email
 After live reminder persistence is tested, follow [EMAIL_SETUP.md](EMAIL_SETUP.md) for private setup, preview, a self-addressed test and optional weekly Engineering delivery.
+
+Set a separate private GK_DIGEST_KEY (32+ characters, different from GK_ACCESS_KEY) in Netlify and Apps Script for automatic linked-document verification. See EMAIL_SETUP.md.
