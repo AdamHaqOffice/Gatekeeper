@@ -30,3 +30,6 @@ See docs/SETUP.md and docs/V1.md.
 - Explicit suggestions from other scanned current documents, with conflicting values flagged.
 - Demo contains multiple fictional projects, real DOCX/XLSX generation and browser-local demo persistence. Live files, credentials and drafts are never written to demo storage.
 - Manual scans remain intentional; no automatic approvals, mandatory-template inference, or production access.
+
+## V1.2 project questionnaire
+Collect missing answers across scanned current project documents and explicitly selected uncreated templates. Shared fields are grouped only through configured share keys and compatible field types. Answers are prepared as separate session drafts; review each document before saving. Conflicting/stale draft answers are rejected. Template Mapping Rules displays locators, required flags and placeholders and exports a proposed private configuration for administrator review. It never updates the active manifest. No AI or production access.

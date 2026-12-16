@@ -10,3 +10,9 @@
 ## 0.1.0 – Document engine
 - Initial Google Drive sandbox adapter, DOCX/XLSX field mapping and deterministic validation.
 - Safe new-document and revision generation. No AI dependencies.
+
+## 0.1.2 – Collect once, reuse explicitly
+- Project-wide questionnaire scans existing current documents and selected missing templates, groups explicitly mapped compatible fields and suggests sourced answers.
+- Per-document draft queue with conflict checks, partial completion and independent save/review.
+- Mapping rule inspection and proposed private manifest export; no automatic activation.
+- Browser regression checks include multi-document questionnaire and mapping rules. Fixed revision history assertion to account for adjacent date metadata.
