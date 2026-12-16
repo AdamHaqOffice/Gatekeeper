@@ -33,3 +33,6 @@ See docs/SETUP.md and docs/V1.md.
 
 ## V1.2 project questionnaire
 Collect missing answers across scanned current project documents and explicitly selected uncreated templates. Shared fields are grouped only through configured share keys and compatible field types. Answers are prepared as separate session drafts; review each document before saving. Conflicting/stale draft answers are rejected. Template Mapping Rules displays locators, required flags and placeholders and exports a proposed private configuration for administrator review. It never updates the active manifest. No AI or production access.
+
+## V1.3 — In-app notifications and reminders
+The notification centre combines current document findings with manual project reminders. Assign by name/department, choose a due date, snooze, complete or reopen. Linked reminders resolve only when the current document field scans present; completing a reminder manually does not complete a document. Demo reminders persist locally. Live shared persistence requires a dedicated private Drive folder (GK_REMINDERS_FOLDER_ID); otherwise live reminders remain in memory for the session. No email, push delivery, background scans or authenticated employee assignment yet.

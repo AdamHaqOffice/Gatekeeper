@@ -16,3 +16,9 @@
 - Per-document draft queue with conflict checks, partial completion and independent save/review.
 - Mapping rule inspection and proposed private manifest export; no automatic activation.
 - Browser regression checks include multi-document questionnaire and mapping rules. Fixed revision history assertion to account for adjacent date metadata.
+
+## 0.1.3 – Notifications and reminders
+- Header bell and notification centre with current scan findings, due dates, overdue and upcoming follow-ups, owner filtering, snooze and completion.
+- Project reminders and linked field reminders follow revision history and resolve on a verified scan.
+- Demo persistence and optional append-only private Drive reminder event storage.
+- Corrected navigation accessibility labels and browser selectors.

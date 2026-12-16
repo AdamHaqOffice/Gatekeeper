@@ -16,3 +16,6 @@ Limits: original DOCX/XLSX up to 4 MiB, 3000 discovered files, manual refresh/sc
 
 ## Preview before Netlify
 Run `npm install`, then `npm run dev` locally to try the fictional demo. Live Drive calls require the server function (Netlify or a properly configured local Netlify development environment). The demo includes multiple projects, Word and Excel templates, scanning, revision history and browser-only persistence. Reset it from Settings. Do not enter actual company data into the demo.
+
+## Shared reminder storage (optional)
+Create a private empty folder named GateKeeper Reminders directly inside the authorized sandbox root, not inside a project pathway. Set GK_REMINDERS_FOLDER_ID to its Drive folder ID. The app writes append-only JSON event files in that folder; no project documents or master templates are overwritten. Updates check the last seen revision and concurrent branches are flagged for administrator review. Limit: 500 event files until archival support is added. Do not share this folder publicly. Without the variable, live reminders are session-only. Employee names are assignment labels; individual employee login and outbound notifications are not implemented.

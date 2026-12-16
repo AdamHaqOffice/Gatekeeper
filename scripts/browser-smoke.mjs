@@ -87,6 +87,26 @@ try{
   await page.locator('.template-card').filter({hasText:'Product proposal'}).getByRole('button',{name:'Mapping rules'}).click();
   await page.getByRole('dialog').getByText('Table 1 / row 1 / cell 2',{exact:false}).waitFor();
   await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  await page.locator('nav [data-page="Notifications"]').click();
+  await page.getByRole('button',{name:'+ New reminder',exact:true}).click();
+  await page.locator('#rem-title').fill('Confirm shipping dimensions');
+  await page.locator('#rem-owner').fill('Engineering');
+  await page.locator('#rem-due').fill('2020-01-01');
+  await page.getByRole('button',{name:'Save reminder',exact:true}).click();
+  const reminder=page.locator('.reminder-card').filter({hasText:'Confirm shipping dimensions'});
+  await reminder.getByText('Overdue',{exact:true}).waitFor();
+  await reminder.getByRole('button',{name:'Snooze 1 day'}).click();
+  await page.locator('#reminder-filter').selectOption('snoozed');
+  await reminder.getByText('Snoozed',{exact:true}).waitFor();
+  await reminder.getByRole('button',{name:'Unsnooze'}).click();
+  await page.locator('#reminder-filter').selectOption('active');
+  await reminder.getByRole('button',{name:'Mark done'}).click();
+  await page.locator('#reminder-filter').selectOption('completed');
+  await reminder.getByText('Completed manually',{exact:true}).waitFor();
+  await page.reload();
+  await page.locator('nav [data-page="Notifications"]').click();
+  await page.locator('#reminder-filter').selectOption('completed');
+  await reminder.getByText('Completed manually',{exact:true}).waitFor();
   assert.deepEqual(errors,[]);
   console.log('Browser smoke passed: dashboard, batch scan, DOCX revision, outstanding queue, project creation, XLSX generation, persistence and reopen.');
 }catch(e){console.error(e);process.exitCode=1}finally{if(browser)await browser.close();server.kill('SIGTERM')}
