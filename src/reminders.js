@@ -39,6 +39,7 @@ export function notificationFeed(reports,reminders,today=localDay()){
     for(const row of report.rows){
       if(row.conflict){findings.push({kind:'review',project:report.project,file:row.file,rootId:row.rootId,title:'Competing document revisions need review',reason:'No current revision selected'});continue}
       if(row.state.key==='failed'||row.state.key==='unscanned'){findings.push({kind:'scan',project:report.project,file:row.file,rootId:row.rootId,title:row.state.key==='failed'?'Retry document scan':'Scan document',reason:row.scan?.error||row.state.label});continue}
+      if(!row.template)continue;
       for(const field of row.scan?.fields||[]){
         if(!['missing','review'].includes(field.status))continue;
         const link={rootId:row.rootId,templateId:row.template.id,fieldKey:field.key};
