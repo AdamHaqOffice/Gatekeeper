@@ -1,6 +1,6 @@
 import {timingSafeEqual,createHash} from 'node:crypto';
 import {validateReminder,foldReminderEvents} from '../../src/reminders.js';
-import {resolveDigestSource,scanDigestFields} from './digest-scan.mjs';
+import {resolveDigestSource,scanDigestFields} from '../../server/lib/digest-scan.mjs';
 const MAX=4*1024*1024, BASE='https://www.googleapis.com/drive/v3', FOLDER='application/vnd.google-apps.folder', fields='id,name,mimeType,parents,createdTime,modifiedTime,version,size,webViewLink,trashed,appProperties';
 const json=(statusCode,data)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify(data)});
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});

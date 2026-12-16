@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {resolveDigestSource,scanDigestFields} from '../netlify/functions/digest-scan.mjs';
+import {resolveDigestSource,scanDigestFields} from '../server/lib/digest-scan.mjs';
 import {demoWorkspace} from '../src/demo.js';
 import {openOffice} from '../src/office.js';
 test('weekly scan of saved revision removes completed field without manual action; clearing it reopens the task',async()=>{
