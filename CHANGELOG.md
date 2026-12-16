@@ -22,3 +22,7 @@
 - Project reminders and linked field reminders follow revision history and resolve on a verified scan.
 - Demo persistence and optional append-only private Drive reminder event storage.
 - Corrected navigation accessibility labels and browser selectors.
+
+## 0.1.4 — Engineering weekly email
+- Private Google Apps Script digest, approved recipient aliases, preview-only mode, quota check, duplicate guard, weekly trigger and stop control.
+- Added setup guide and explicit confirmation of resolved linked reminders for email. No production deployment or email trigger installed.

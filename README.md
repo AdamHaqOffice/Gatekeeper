@@ -36,3 +36,6 @@ Collect missing answers across scanned current project documents and explicitly 
 
 ## V1.3 — In-app notifications and reminders
 The notification centre combines current document findings with manual project reminders. Assign by name/department, choose a due date, snooze, complete or reopen. Linked reminders resolve only when the current document field scans present; completing a reminder manually does not complete a document. Demo reminders persist locally. Live shared persistence requires a dedicated private Drive folder (GK_REMINDERS_FOLDER_ID); otherwise live reminders remain in memory for the session. No email, push delivery, background scans or authenticated employee assignment yet.
+
+## V1.4 — Weekly Engineering email
+Optional free weekly digest through a private Google Apps Script and MailApp quota. See [email setup](docs/EMAIL_SETUP.md). Delivery disabled until authorized. The digest reads persisted reminders, not a fresh document scan; manually confirm resolved linked reminders done for email. No paid email provider or AI runtime.

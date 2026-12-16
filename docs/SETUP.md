@@ -19,3 +19,6 @@ Run `npm install`, then `npm run dev` locally to try the fictional demo. Live Dr
 
 ## Shared reminder storage (optional)
 Create a private empty folder named GateKeeper Reminders directly inside the authorized sandbox root, not inside a project pathway. Set GK_REMINDERS_FOLDER_ID to its Drive folder ID. The app writes append-only JSON event files in that folder; no project documents or master templates are overwritten. Updates check the last seen revision and concurrent branches are flagged for administrator review. Limit: 500 event files until archival support is added. Do not share this folder publicly. Without the variable, live reminders are session-only. Employee names are assignment labels; individual employee login and outbound notifications are not implemented.
+
+## Weekly email
+After live reminder persistence is tested, follow [EMAIL_SETUP.md](EMAIL_SETUP.md) for private setup, preview, a self-addressed test and optional weekly Engineering delivery.
