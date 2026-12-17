@@ -163,13 +163,13 @@ async function previewQuestionnaire(){
 }
 async function commitQuestionnaire(){
   const m=modal;if(m?.type!=='q-review'||selected!==m.projectId)throw Error('Questionnaire confirmation expired');
-  m.started=true;
+  m.started=true;m.error='';
   while(m.changes.length){
     const d=m.changes[0];progress='Saving '+d.outputName;render();
     try{
       const saved=await writeOutput({file:d.file,t:d.t,mode:d.mode,requestId:d.requestId}, {name:d.outputName,data:d.data,after:d.after});
       m.saved.push(saved);m.changes.shift();drafts.delete(d.key);persist();
-    }catch(e){setNotice(m.saved.length+' saved; '+m.changes.length+' not confirmed. '+e.message+' Retry remaining files, or close and refresh the project before starting again.',true);return}
+    }catch(e){m.error=m.saved.length+' saved; '+m.changes.length+' not confirmed. '+e.message+' Retry remaining files, or close and refresh the project before starting again.';setNotice(m.error,true);return}
   }
   questionnaire=null;modal=null;page='Projects';docFilter='all';
   setNotice(m.saved.length+' documents saved and rescanned '+(live?'in Google Drive.':'in demo storage only. No Drive changes.')+' Originals preserved.');persist();
@@ -274,7 +274,8 @@ else if(m.type==='questionnaire-setup'){
 else if(m.type==='q-review'){
   title=m.started?'Finish saving documents':'Confirm submission';
   body='<p>'+(m.started?'Previously confirmed files are not saved again. Review the remaining destinations.':'Your answers will create or update the following documents '+(live?'in Google Drive.':'in this browser demo only, not Google Drive.')+' Please confirm that your information is correct.')+'</p><div class="preview-list">'+m.saved.map(x=>'<div><b>'+h(x.name)+'</b><small>Saved · '+link(x)+'</small></div>').join('')+m.changes.map(x=>'<div><b>'+h(x.outputName)+'</b><small>'+h(x.mode==='generate'?'Create document':'Create revision (original preserved)')+' · '+x.count+' answers</small></div>').join('')+'</div>';
-  actions=cancel+button(m.started?'Retry remaining files':'Confirm & save','data-action="q-commit"')
+  if(m.error)body='<div class="notice error" role="alert">'+h(m.error)+'</div>'+body;
+  actions=(m.started?button('Close','data-action="close-modal"','secondary'):cancel)+button(m.started?'Retry remaining files':'Confirm & save','data-action="q-commit"')
 }
 else if(m.type==='rules'){
   title='Template mapping rules';

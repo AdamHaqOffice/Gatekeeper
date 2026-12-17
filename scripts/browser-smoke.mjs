@@ -79,6 +79,11 @@ try{
   await page.getByRole('button',{name:'Submit answers',exact:true}).first().click();
   await page.getByRole('dialog',{name:'Confirm submission'}).waitFor();
   assert.equal(await page.getByRole('dialog').locator('.preview-list>div').count(),2);
+  await page.getByRole('dialog').getByRole('button',{name:'Cancel',exact:true}).click();
+  await page.getByRole('heading',{name:'Project questionnaire',exact:true}).waitFor();
+  assert.equal(await page.locator('.q-question[data-share="description"] textarea').inputValue(),'One confirmed description');
+  await page.getByRole('button',{name:'Submit answers',exact:true}).first().click();
+  await page.getByRole('dialog',{name:'Confirm submission'}).waitFor();
   await page.getByRole('button',{name:'Confirm & save',exact:true}).click();
   await page.getByText('2 documents saved and rescanned',{exact:false}).waitFor();
   assert.equal(await page.locator('.draft-row').count(),0);
@@ -112,6 +117,32 @@ try{
   await page.locator('nav [data-page="Notifications"]').click();
   await page.locator('#reminder-filter').selectOption('completed');
   await reminder.getByText('Completed manually',{exact:true}).waitFor();
+  const config={rootId:'mock-root',projectParents:[{id:'mock-path',name:'Test live pathway'}],templates:[],remindersEnabled:false};
+  const items=[{id:'mock-path',name:'Test live pathway',mimeType:'application/vnd.google-apps.folder',parents:['mock-root']},{id:'mock-project',name:'Mock live project',mimeType:'application/vnd.google-apps.folder',parents:['mock-path']}];
+  let rejectConnection=false;
+  await page.route('**/api/drive?*',async route=>{
+    assert.equal(route.request().headers().authorization,'Bearer synthetic-browser-test-key-12345');
+    if(rejectConnection)return route.fulfill({status:502,json:{error:'Google authorization failed (invalid_grant).'}});
+    const op=new URL(route.request().url()).searchParams.get('op');
+    return route.fulfill({json:op==='config'?config:{items}});
+  });
+  await page.locator('nav [data-page="Settings"]').click();
+  await page.locator('#access').fill('synthetic-browser-test-key-12345');
+  await page.getByRole('button',{name:'Connect to sandbox',exact:true}).click();
+  await page.locator('.mode.connected').waitFor();
+  await page.reload();
+  await page.locator('.mode.connected').waitFor();
+  await page.locator('.project-tile').filter({hasText:'Mock live project'}).click();
+  assert.equal(await page.getByRole('link',{name:'Open project folder in Drive'}).getAttribute('href'),'https://drive.google.com/drive/folders/mock-project');
+  rejectConnection=true;
+  await page.reload();
+  await page.getByText('Google Drive connection interrupted',{exact:true}).waitFor();
+  await page.getByText('Google authorization failed (invalid_grant).',{exact:false}).waitFor();
+  await page.locator('nav [data-page="Projects"]').click();
+  await page.getByRole('heading',{name:'Settings',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Continue in demo instead'}).click();
+  await page.locator('.mode').getByText('Demo workspace').waitFor();
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('tabtell.sandbox.session.v1')),null);
   assert.deepEqual(errors,[]);
   console.log('Browser smoke passed: dashboard, batch scan, DOCX revision, outstanding queue, project creation, XLSX generation, persistence and reopen.');
 }catch(e){console.error(e);process.exitCode=1}finally{if(browser)await browser.close();server.kill('SIGTERM')}

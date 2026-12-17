@@ -67,3 +67,5 @@ nav button.selected,nav button.selected:hover:not(:disabled){background:#254b78;
 
 /* Live/demo boundaries and Drive destinations */
 .demo-warning{margin-bottom:18px;border-left-color:var(--red);background:#fff;box-shadow:var(--shadow)}.demo-warning b{color:var(--navy)}.project-head .drive-link{display:inline-block;margin-top:9px;border:1px solid var(--line);border-radius:6px;padding:7px 10px;background:#f7f8fa}.drive-link:hover{color:var(--navy);text-decoration:underline}.settings .check-line{display:flex;align-items:center;gap:8px;margin:2px 0;font-weight:500}.settings .check-line input{width:auto;flex:none}.preview-list small a{display:inline-block;margin-left:4px}
+
+.modal-body .notice.error{display:block;line-height:1.5;margin-bottom:12px}
