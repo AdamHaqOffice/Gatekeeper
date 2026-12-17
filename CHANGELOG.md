@@ -33,3 +33,7 @@
 ## 0.1.6 — TabTell
 - Rename the application, email sender, demo content, exported filenames, package and documentation to TabTell.
 - Migrate legacy demo browser storage on save and accept existing reminder event markers. Existing GK_ environment variables, Drive IDs and document revision references remain compatible.
+
+### Dashboard and brand refinement
+- Removed the promotional dashboard hero and sidebar slogan; retained project creation and batch scan in a compact action row.
+- Applied the supplied Abatement web palette: navy #002C5C, red #CF0A2C, dark grey #404041, light grey #EEEFF0.

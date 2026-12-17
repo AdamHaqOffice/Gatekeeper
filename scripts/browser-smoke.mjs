@@ -16,6 +16,9 @@ try{
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url);
   await page.getByRole('heading',{name:'Dashboard',exact:true}).waitFor();
+  assert.equal(await page.locator('.hero').count(),0);
+  assert.equal(await page.getByText('Build products.',{exact:true}).count(),0);
+  assert.equal(await page.locator('.layout>aside').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(0, 44, 92)');
   assert.equal(await page.locator('.project-tile').count(),4);
   await page.getByRole('button',{name:'Scan all projects',exact:true}).click();
   await page.getByText('6 documents scanned.',{exact:false}).waitFor();
