@@ -29,3 +29,7 @@
 
 ## 0.1.5 — Document-driven email resolution
 - Weekly digest checks current Word/Excel revisions using shared validation rules. No manual linked-reminder completion, no stale completion assumptions; reopened fields return automatically. Skip zero-item digests. Dedicated read-only key, fail closed on service failures.
+
+## 0.1.6 — TabTell
+- Rename the application, email sender, demo content, exported filenames, package and documentation to TabTell.
+- Migrate legacy demo browser storage on save and accept existing reminder event markers. Existing GK_ environment variables, Drive IDs and document revision references remain compatible.

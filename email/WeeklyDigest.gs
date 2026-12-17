@@ -44,10 +44,10 @@ function plan_(rows,recipients,today,names,site){
   return recipients.map(p=>{
     const items=active.filter(r=>p.includeAll||(!r.conflict&&(matches(r,p)||(p.includeUnassigned&&!recipients.some(x=>matches(r,x))))));
     items.sort((a,b)=>rank(a)-rank(b)||String(a.due||'9999').localeCompare(String(b.due||'9999'))||a.title.localeCompare(b.title));
-    const body=['Engineering — weekly GateKeeper follow-up','',items.length?items.length+' stored follow-up(s) to review:':'No matching open stored reminders this week.',''];
+    const body=['Engineering — weekly TabTell follow-up','',items.length?items.length+' stored follow-up(s) to review:':'No matching open stored reminders this week.',''];
     items.forEach(r=>{body.push('['+labels[rank(r)]+'] '+clean(r.title),'  Project: '+clean(names[r.projectId])+' | Assigned: '+clean(r.owner||'Unassigned')+(r.due?' | Due: '+r.due:''));if(r.link)body.push(r.check==='missing'?'  Current document scan: required answer missing.':'  Current document scan: field needs review.');body.push('')});
-    body.push('Open GateKeeper: '+site,'','Linked reminders were checked against the current saved Word or Excel revision before delivery. Completed fields are excluded automatically. Unassigned document findings may still need attention in GateKeeper. No approvals are inferred.');
-    return {email:p.email,subject:'GateKeeper | Weekly Engineering follow-up',body:body.join('\n'),count:items.length};
+    body.push('Open TabTell: '+site,'','Linked reminders were checked against the current saved Word or Excel revision before delivery. Completed fields are excluded automatically. Unassigned document findings may still need attention in TabTell. No approvals are inferred.');
+    return {email:p.email,subject:'TabTell | Weekly Engineering follow-up',body:body.join('\n'),count:items.length};
   });
 }
 
@@ -82,7 +82,7 @@ function sendWeeklyDigest(){
   try{const d=build_();if(!d.c.enabled){console.log('Email disabled. No sends.');return}
     const p=PropertiesService.getScriptProperties(),eligible=d.messages.filter(m=>m.count>0&&!p.getProperty('GK_SENT_'+d.week+'_'+m.email));
     if(MailApp.getRemainingDailyQuota()<eligible.length)throw Error('Insufficient remaining quota; no emails sent.');
-    let sent=0;for(const m of eligible){const k='GK_SENT_'+d.week+'_'+m.email;p.setProperty(k,'reserved:'+new Date().toISOString());MailApp.sendEmail({to:m.email,subject:m.subject,body:m.body,name:'GateKeeper Engineering'});p.setProperty(k,'sent:'+new Date().toISOString());sent++}
+    let sent=0;for(const m of eligible){const k='GK_SENT_'+d.week+'_'+m.email;p.setProperty(k,'reserved:'+new Date().toISOString());MailApp.sendEmail({to:m.email,subject:m.subject,body:m.body,name:'TabTell Engineering'});p.setProperty(k,'sent:'+new Date().toISOString());sent++}
     const cutoff=addDays_(d.week,-91);Object.keys(p.getProperties()).filter(k=>k.startsWith('GK_SENT_')&&k.slice(8,18)<cutoff).forEach(k=>p.deleteProperty(k));console.log('Sent to '+sent+' approved recipients.');
   }finally{lock.releaseLock()}
 }

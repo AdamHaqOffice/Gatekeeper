@@ -1,4 +1,4 @@
-# Configure GateKeeper safely
+# Configure TabTell safely
 
 The public site is demo-only until all private server variables are configured. Do not include private material in the repository or Vite environment variables.
 
@@ -10,7 +10,7 @@ The public site is demo-only until all private server variables are configured. 
 5. On deployed site, Settings -> enter access key -> Connect. Check that the selected root is the test sandbox. Inspect template layout to download a private layout report for configuration.
 6. Create a fictional project and generate a test document. Verify the master remains untouched. Scan and create a revision, inspect formatting in Office. Only after validation consider expanded deployment.
 
-This V1 uses a single shared test access key, not enterprise identity. Anyone who possesses the key can access the configured sandbox through GateKeeper. Rotate it on suspected compromise, restrict who receives it, never expose it in screenshots or logs, and do not configure the production root. Do not enable real company data access on an unapproved public deployment. All Drive API calls are performed by the server; the access key remains only in the current browser session memory.
+This V1 uses a single shared test access key, not enterprise identity. Anyone who possesses the key can access the configured sandbox through TabTell. Rotate it on suspected compromise, restrict who receives it, never expose it in screenshots or logs, and do not configure the production root. Do not enable real company data access on an unapproved public deployment. All Drive API calls are performed by the server; the access key remains only in the current browser session memory.
 
 Limits: original DOCX/XLSX up to 4 MiB, 3000 discovered files, manual refresh/scan. Files with unsupported controls or ambiguous anchors require manual editing. Separate output files prevent destructive overwrites, but are not an automatic replacement of the original. No background tasks or paid runtime AI.
 
@@ -18,7 +18,7 @@ Limits: original DOCX/XLSX up to 4 MiB, 3000 discovered files, manual refresh/sc
 Run `npm install`, then `npm run dev` locally to try the fictional demo. Live Drive calls require the server function (Netlify or a properly configured local Netlify development environment). The demo includes multiple projects, Word and Excel templates, scanning, revision history and browser-only persistence. Reset it from Settings. Do not enter actual company data into the demo.
 
 ## Shared reminder storage (optional)
-Create a private empty folder named GateKeeper Reminders directly inside the authorized sandbox root, not inside a project pathway. Set GK_REMINDERS_FOLDER_ID to its Drive folder ID. The app writes append-only JSON event files in that folder; no project documents or master templates are overwritten. Updates check the last seen revision and concurrent branches are flagged for administrator review. Limit: 500 event files until archival support is added. Do not share this folder publicly. Without the variable, live reminders are session-only. Employee names are assignment labels; individual employee login and outbound notifications are not implemented.
+Create a private empty folder named TabTell Reminders directly inside the authorized sandbox root, not inside a project pathway. Set GK_REMINDERS_FOLDER_ID to its Drive folder ID. The app writes append-only JSON event files in that folder; no project documents or master templates are overwritten. Updates check the last seen revision and concurrent branches are flagged for administrator review. Limit: 500 event files until archival support is added. Do not share this folder publicly. Without the variable, live reminders are session-only. Employee names are assignment labels; individual employee login and outbound notifications are not implemented.
 
 ## Weekly email
 After live reminder persistence is tested, follow [EMAIL_SETUP.md](EMAIL_SETUP.md) for private setup, preview, a self-addressed test and optional weekly Engineering delivery.

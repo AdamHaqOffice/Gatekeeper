@@ -45,7 +45,7 @@ async function writeFolder(id,c){
 }
 async function upload(folder,name,bytes,source,requestId,templateId,mode){
   const boundary='gk'+crypto.randomUUID().replaceAll('-','');const mt=mime(name);
-  const md={name,parents:[folder],mimeType:mt,appProperties:{gatekeeper:'v1',sourceId:source,requestId,templateId,mode}};
+  const md={name,parents:[folder],mimeType:mt,appProperties:{tabtell:'v1',sourceId:source,requestId,templateId,mode}};
   const body=Buffer.concat([Buffer.from('--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(md)+'\r\n--'+boundary+'\r\nContent-Type: '+mt+'\r\n\r\n'),bytes,Buffer.from('\r\n--'+boundary+'--\r\n')]);
   return (await google('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields='+encodeURIComponent(fields),{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body},true)).json();
 }
@@ -59,7 +59,7 @@ async function reminderFolder(c){
 }
 async function reminderEvents(c){
   const folder=await reminderFolder(c);
-  const files=(await children(folder.id)).filter(x=>x.appProperties?.gatekeeper==='reminder-event-v1');
+  const files=(await children(folder.id)).filter(x=>(x.appProperties?.tabtell==='reminder-event-v1'||x.appProperties?.gatekeeper==='reminder-event-v1'));
   if(files.length>500)throw fail('Reminder event limit reached; administrator archival required',413);
   const events=[];
   for(let i=0;i<files.length;i+=8){
@@ -89,7 +89,7 @@ async function saveReminder(c,p){
   if(current&&(current.projectId!==r.projectId||JSON.stringify(current.link)!==JSON.stringify(r.link)))throw fail('Reminder project and linked field cannot be changed',409);
   if(events.length>=500)throw fail('Reminder event limit reached',413);
   const event={eventId:p.eventId,previous:p.previous,at:new Date().toISOString(),reminder:r};
-  const boundary='gkr'+crypto.randomUUID().replaceAll('-',''),md={name:'reminder-'+p.eventId+'.json',parents:[folder.id],mimeType:'application/json',appProperties:{gatekeeper:'reminder-event-v1',eventId:p.eventId,reminderId:r.id}};
+  const boundary='gkr'+crypto.randomUUID().replaceAll('-',''),md={name:'reminder-'+p.eventId+'.json',parents:[folder.id],mimeType:'application/json',appProperties:{tabtell:'reminder-event-v1',eventId:p.eventId,reminderId:r.id}};
   const body=Buffer.from('--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(md)+'\r\n--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(event)+'\r\n--'+boundary+'--\r\n');
   await google('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body},true);
   return {...r,revision:p.eventId,conflict:false};
