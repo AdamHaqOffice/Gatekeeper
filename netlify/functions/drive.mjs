@@ -26,7 +26,11 @@ async function token(){
   if(cached?.expires>Date.now()+60000)return cached.value;
   const {GK_GOOGLE_CLIENT_ID:client_id,GK_GOOGLE_CLIENT_SECRET:client_secret,GK_GOOGLE_REFRESH_TOKEN:refresh_token}=process.env;
   if(!client_id||!client_secret||!refresh_token)throw fail('Google OAuth is not configured',503);
-  const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',body:new URLSearchParams({client_id,client_secret,refresh_token,grant_type:'refresh_token'})});if(!r.ok)throw fail('Google authorization failed; check server credentials',502);
+  const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',body:new URLSearchParams({client_id,client_secret,refresh_token,grant_type:'refresh_token'})});if(!r.ok){
+    let code='';try{const data=await r.json();if(['invalid_client','invalid_grant','unauthorized_client','invalid_request','unsupported_grant_type','invalid_scope','access_denied','temporarily_unavailable','server_error'].includes(data.error))code=data.error}catch{}
+    const hints={invalid_client:'Check that the deployed Client ID and enabled secret match.',invalid_grant:'Check the refresh token, expiration and OAuth client.',unauthorized_client:'Check OAuth client configuration and consent.',invalid_request:'Check deployed credential values.',invalid_scope:'Check the authorized Drive scope.'};
+    throw fail('Google authorization failed ('+(code||'HTTP '+r.status)+'). '+(hints[code]||'Check server credentials and Google availability.'),502);
+  }
   const a=await r.json();cached={value:a.access_token,expires:Date.now()+a.expires_in*1000};return cached.value;
 }
 async function google(path,opts={},absolute=false){

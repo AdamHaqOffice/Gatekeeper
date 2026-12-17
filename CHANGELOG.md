@@ -37,3 +37,9 @@
 ### Dashboard and brand refinement
 - Removed the promotional dashboard hero and sidebar slogan; retained project creation and batch scan in a compact action row.
 - Applied the supplied Abatement web palette: navy #002C5C, red #CF0A2C, dark grey #404041, light grey #EEEFF0.
+
+### Questionnaire and connection refinements
+- Single confirmation saves prevalidated questionnaire outputs and rescans them; partial failures remain retryable, original files preserved.
+- Direct project folder links and explicit demo-only notices throughout the workspace.
+- Optional tab-session connection restoration; failed restoration does not silently enable demo work.
+- Safe OAuth error diagnostics with allowlisted Google error codes and no raw token response.
