@@ -17,6 +17,8 @@ try{
   await page.goto(url);
   await page.getByRole('heading',{name:'Dashboard',exact:true}).waitFor();
   assert.equal(await page.locator('.hero').count(),0);
+  assert.equal(await page.locator('nav button .nav-icon svg').count(),6);
+  assert.equal(await page.locator('nav button[aria-current="page"]').getAttribute('aria-label'),'Dashboard');
   assert.equal(await page.getByText('Build products.',{exact:true}).count(),0);
   assert.equal(await page.locator('.layout>aside').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(0, 44, 92)');
   assert.equal(await page.locator('.project-tile').count(),4);
